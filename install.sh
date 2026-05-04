@@ -2,7 +2,7 @@
 # Laz Skill Installer (macOS/Linux)
 set -e
 
-REPO="git@github.com:fullhdken/laz-skill.git"
+REPO="https://github.com/fullhdken/laz-skill.git"
 TARGET="${HOME}/.opencode/skills/laz"
 
 if [ -d "$TARGET/.git" ]; then

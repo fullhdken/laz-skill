@@ -15,7 +15,7 @@ iwr -Uri https://raw.githubusercontent.com/fullhdken/laz-skill/main/install.ps1 
 或手动：
 
 ```bash
-git clone git@github.com:fullhdken/laz-skill.git ~/.opencode/skills/laz
+git clone https://github.com/fullhdken/laz-skill.git ~/.opencode/skills/laz
 cp ~/.opencode/skills/laz/protocol/stats.yaml.example ~/.opencode/skills/laz/protocol/stats.yaml
 ```
 
