@@ -1,0 +1,96 @@
+# Laz 协议 v3.0 — 原子修复操作库
+#
+# 每个操作码 = 不可再分的修复行为最小单元
+# AI 执行: 查 patterns.yaml[Pxx].f → 获取操作码 → 按 action 步骤执行
+#
+# 扩展规则: 新增操作码不可改变已有操作码的语义; 优先组合而非重写
+
+opcodes:
+  # === LAYER 0: 契约缺陷 ===
+
+  ctor_defaults:
+    desc: "在构造函数中为延迟初始化的属性添加安全默认值"
+    action:
+      - locate the class definition
+      - if no __init__ exists, add one
+      - for each attr set in initialize/setup/configure method: add `self.{attr} = {safe_default}` to __init__
+      - keep existing assignment in init-method as override
+    safe_defaults:
+      float: 0.7
+      int: 0
+      str: ""
+      bool: false
+      list: "[]"
+      dict: "{}"
+
+  null_guard_pipeline:
+    desc: "在管道/链式处理中为上游 None 数据添加保护"
+    action:
+      - locate the step's execute/handle method
+      - for each context.get() / data-fetch that reads upstream output:
+        - add `if value is None: value = {safe_default}` before usage
+        - safe_default: empty dict for mappings, 0 for numbers, "" for strings
+
+  fallback_cmd_lint:
+    desc: "LSP 不可用时降级为命令行 lint"
+    action:
+      - run project-type-appropriate lint command (e.g. tsc --noEmit, ruff check, go vet)
+      - parse command output for error lines (file:line:message format)
+      - treat parsed output same as LSP diagnostics
+
+  per_project_verify:
+    desc: "多项目（Monorepo）分别运行验证"
+    action:
+      - detect sub-project roots (by build config files: pom.xml, package.json, Cargo.toml, etc.)
+      - for each sub-project, run its own verify commands independently
+      - report results per project, not aggregated
+
+  mock_external_deps:
+    desc: "为依赖外部服务（网络、数据库）的单元测试添加 mock"
+    action:
+      - identify the external call (HTTP, DB query, file I/O)
+      - in test setup: replace with mock that returns canned response
+      - existing mock fallback in production code remains as-is
+
+  # === LAYER 1: 语法/结构 ===
+
+  fix_syntax_first:
+    desc: "优先修复所有语法错误后再处理其他类型错误"
+    action:
+      - scan ALL source files for syntax errors
+      - fix every syntax error before running typecheck or tests
+      - re-verify build after all syntax fixes
+
+  add_init_py:
+    desc: "在缺少 __init__.py 的 Python 包目录中创建空文件"
+    action:
+      - list all directories under the test/source tree
+      - for each dir that contains .py files but no __init__.py: create empty __init__.py
+
+  move_import_top:
+    desc: "将非顶部的 import 语句移到文件顶部"
+    action:
+      - scan file for import/from statements not at module level (inside functions/classes)
+      - move them to file top
+      - group by: stdlib → third-party → local
+      - remove duplicates
+
+  # === LAYER 2: 类型/常量 ===
+
+  single_source_constants:
+    desc: "将硬编码常量替换为从 config 模块的引用"
+    action:
+      - identify the magic number (dimension, threshold, limit)
+      - find its canonical definition in config/constants/settings module
+      - in test files: replace hardcoded value with `from config import X` reference
+      - in source files: if already imported, use the constant; otherwise import it
+
+  # === LAYER 3: 测试 ===
+
+  classify_env_vs_code_fail:
+    desc: "区分集成测试的'环境失败'和'代码失败'"
+    action:
+      - for each failed integration test:
+        - check if the error is ConnectionError / Timeout → mark ENV_FAIL (skip)
+        - otherwise → mark CODE_FAIL (needs fix)
+      - re-run only CODE_FAIL tests after fixes

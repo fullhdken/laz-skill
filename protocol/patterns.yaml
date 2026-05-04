@@ -1,0 +1,106 @@
+# Laz 协议 v3.0 — 字段说明
+#
+# s: signature     正则表达式，匹配错误信息。AI 用 re.search(p.s, err.msg) 匹配
+# d: defect-code   缺陷分类码，用于跨项目统计
+# f: fix-opcode    引用 opcodes.yaml 中的操作码
+# l: layer         0=契约 1=语法 2=类型 3=测试
+# r: related       关联模式ID列表，用于共现推理
+# x: examples      示例错误文本，帮助确认匹配
+#
+# 扩展规则: 新增模式 ID 为当前最大+1，字段齐全，统计归零
+
+patterns:
+  P01:
+    s: "has no attribute '\\w+'"
+    d: lazy_init
+    f: ctor_defaults
+    l: 0
+    r: []
+    x:
+      - "AttributeError: 'RuleBasedStrategy' object has no attribute 'fatigue_threshold'"
+      - "AttributeError: 'Config' object has no attribute 'db_url'"
+
+  P02:
+    s: "NoneType.*has no attribute|'NoneType' object"
+    d: null_propagation
+    f: null_guard_pipeline
+    l: 0
+    r: ["P01"]
+    x:
+      - "'NoneType' object has no attribute 'get'"
+      - "TypeError: 'NoneType' object is not subscriptable"
+
+  P03:
+    s: "assert.*(?:len|dim|shape|size).*(?:==|!=)\\s*\\d+"
+    d: const_drift
+    f: single_source_constants
+    l: 2
+    r: []
+    x:
+      - "assert len(vector) == 30"
+      - "Expected dim=30, got 41"
+
+  P04:
+    s: "ModuleNotFoundError|ImportError.*No module named|collect 0 items"
+    d: missing_init
+    f: add_init_py
+    l: 1
+    r: []
+    x:
+      - "ModuleNotFoundError: No module named 'tests.helpers'"
+      - "collected 0 items"
+
+  P05:
+    s: "import.*not at top|E402.*import"
+    d: import_placement
+    f: move_import_top
+    l: 1
+    r: []
+    x:
+      - "import numpy as np  (出现在 class 定义之后)"
+      - "E402 module level import not at top of file"
+
+  P06:
+    s: "lsp_diagnostics.*(?:error|fail|unavailable)|language server.*not found"
+    d: lsp_unavailable
+    f: fallback_cmd_lint
+    l: 0
+    r: []
+    x:
+      - "typescript-language-server not found"
+
+  P07:
+    s: "SyntaxError|unexpected token|unterminated|invalid syntax"
+    d: syntax_blocker
+    f: fix_syntax_first
+    l: 1
+    r: ["P03"]
+    x:
+      - "SyntaxError: invalid syntax at line 42"
+
+  P08:
+    s: "monorepo|multiple projects|subproject"
+    d: multi_project_isolation
+    f: per_project_verify
+    l: 0
+    r: ["P02"]
+    x: []
+
+  P09:
+    s: "ConnectionError|Timeout.*HTTP|Max retries exceeded.*Connection refused"
+    d: test_env_coupling
+    f: mock_external_deps
+    l: 0
+    r: ["P02"]
+    x:
+      - "HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded"
+      - "Failed to establish a new connection: [Errno 111] Connection refused"
+
+  P10:
+    s: "FAILED.*test_.*api|FAILED.*test_.*integration"
+    d: test_fail_ambiguous
+    f: classify_env_vs_code_fail
+    l: 3
+    r: ["P09"]
+    x:
+      - "FAILED tests/integration/test_api.py::test_health_check"

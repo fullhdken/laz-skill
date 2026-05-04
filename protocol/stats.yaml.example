@@ -1,0 +1,23 @@
+# Laz 协议 v3.0 — 统计数据层 (模板)
+#
+# 首次运行 laz 时自动从此模板生成 stats.yaml
+# 字段:
+#   trig: 总触发次数
+#   ok:   修复成功次数
+#   fail: 修复失败次数 (标记 STUCK 或需人工处理)
+#   last: 最后触发日期 (ISO 8601, null=未触发)
+#   avg_r: 平均修复轮次
+
+patterns:
+  P01: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P02: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P03: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P04: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P05: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P06: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P07: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P08: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P09: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P10: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+
+sessions: []
