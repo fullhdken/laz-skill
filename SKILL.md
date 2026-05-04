@@ -2,11 +2,11 @@
 name: laz
 description: >-
   Use this skill when the user says "laz" or "修到通过" — iteratively fix code until it passes
-  all quality gates. V3.2: meta-learning layer — tooling strategies, diagnosis shortcuts, and
-  repair post-checks that evolve across executions, plus per-project cache to skip known issues.
+  all quality gates.   V3.3: tooling effect-tracking — every tool usage is scored (tries/hits), 
+  data-driven strategy selection. Tool discovery and compound workflows learned across sessions.
 ---
 
-# Laz V3.2: 操作码驱动 + 元学习
+# Laz V3.3: 操作码驱动 + 元学习 + 工具效果追踪
 
 ## 协议文件
 
@@ -15,7 +15,7 @@ description: >-
 | `protocol/patterns.yaml` | 记忆 | 缺陷模式（sig→defect→opcode） |
 | `protocol/opcodes.yaml` | 技能 | 原子修复操作库 |
 | `protocol/stats.yaml` | 数据 | 触发统计（本地，不提交） |
-| `protocol/meta.yaml` | ★元学习 | 工具策略、诊断捷径、修复后检查 |
+| `protocol/meta.yaml` | ★元学习 | 工具策略(含效果追踪) + 诊断捷径 + 修复后检查 |
 
 ## 项目缓存
 
@@ -59,11 +59,12 @@ description: >-
 🎯 目标锚定: 复述用户原始目标
 
 对每个错误 err:
-  1. 工具选择: 查 meta.yaml.tooling 确定最合适的搜索工具
-     例: 堆栈信息 → rg; 代码结构 → ast-grep; 二者不可用 → task(explore)
+  1. 工具选择: 查 meta.yaml.tooling
+     ├── 有匹配策略 → 选 tries/hits 比率最高的工具 + args
+     ├── 无匹配策略 → 根据项目类型选择默认工具
+     └── 工具不可用 → 使用 fallback 策略
 
-  2. 诊断捷径: 查 meta.yaml.diagnosis 是否有已知的快速路径
-     例: "AttributeError has no attribute" → 直接搜属性名 → 定位 init 方法
+  2. 诊断捷径: 查 meta.yaml.diagnosis 是否有已知快速路径
 
   3. 模式匹配: for p in patterns.yaml (按 stats.trig 降序):
         if re.search(p.s, err.msg) → matched = p; break
@@ -73,11 +74,12 @@ description: >-
         按 op.action 的原子步骤执行修复
         立即验证
         stats[p.id].trig += 1
+        meta.yaml.tooling[used_tool].tries += 1
+        如果修复成功 → meta.yaml.tooling[used_tool].hits += 1
 
-  5. ★ 修复后检查: 查 meta.yaml.repair[p.f].post_check
-     例: ctor_defaults 修复后 → 搜索同项目其他 initialize 调用
+  5. 修复后检查: 查 meta.yaml.repair[p.f].post_check
 
-  6. 未匹配 → 标记 NOVEL → Round 结束后生成候选模式
+  6. 未匹配 → 标记 NOVEL → Round 结束生成候选模式
 
 LAYER 顺序: 0(契约) → 1(语法) → 2(类型) → 3(测试)
 ```
@@ -91,10 +93,11 @@ LAYER 顺序: 0(契约) → 1(语法) → 2(类型) → 3(测试)
 ```
 每轮结束后:
   1. stats.yaml 更新触发计数和成功率
-  2. .laz-cache.yaml 更新 known_issues 和 last_run
-  3. 若有 NOVEL 错误 → 生成候选 pattern → 追加到 patterns.yaml
-  4. 若发现新诊断捷径 → 追加到 meta.yaml.diagnosis
-  5. 若修复后检查发现新经验 → 追加到 meta.yaml.repair[opcode].post_check
+  2. meta.yaml.tooling[used].tries+=1; hits+=1(if success)
+  3. .laz-cache.yaml 更新 known_issues 和 last_run
+  4. 若有 NOVEL 错误 → 生成候选 pattern → 追加到 patterns.yaml
+  5. 若发现新诊断捷径或工具组合 → 追加到 meta.yaml
+  6. 若发现新可用工具 → 追加到 meta.yaml.discovery
 ```
 
 ---

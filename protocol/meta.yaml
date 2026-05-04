@@ -1,97 +1,184 @@
-# Laz 协议 v3.2 — 元学习层
+# Laz 协议 v3.3 — 元学习层 (含效果追踪)
 #
 # 从多次执行中提炼的工具策略、诊断捷径、修复技巧。
-# 本文件跨项目通用，随每次执行进化。
+# 每次执行后自动更新 tries/hits，数据驱动策略优化。
 
 tooling:
+  # === 搜索策略 (带效果追踪) ===
+  # 字段: preferred=首选工具, args=推荐参数, tries=总尝试, hits=命中有效
+  # AI 选择策略时优先 hits/tries 比率高的
+
   search_stacktrace:
     preferred: rg
+    args: "-n -A 2"
+    tries: 2
+    hits: 2
     pattern: "Error|Exception|Traceback|Caused by"
-    reason: "堆栈信息是纯文本，正则最快"
+    reason: "堆栈信息是纯文本，正则最快；-A 2 带上下文行方便定位根因"
 
   search_code_structure:
     preferred: ast-grep
+    args: ""
+    tries: 1
+    hits: 1
     pattern: "class $NAME|def $FUNC($$$)"
-    reason: "需要语义理解函数/类的层级关系，AST 比正则准确"
+    reason: "函数/类的层级关系需要 AST 语义理解"
 
   search_config:
     preferred: rg
+    args: "-n -i"
+    tries: 1
+    hits: 1
     pattern: "password|secret|api_key|token"
-    reason: "配置项无代码结构，正则足够"
+    reason: "配置项无代码结构；-i 忽略大小写避免遗漏"
 
   search_imports:
     preferred: ast-grep
+    args: ""
+    tries: 1
+    hits: 1
     pattern: "import $NAME|from $NAME import"
-    reason: "需要区分 import 语句的类型和分组"
+    reason: "import 有明确语法结构，AST 可区分类型和分组"
 
   search_empty_blocks:
     preferred: ast-grep
+    args: ""
+    tries: 1
+    hits: 1
     pattern: "catch ($$$) { }"
-    reason: "空块有明确语法结构，AST 可精确匹配"
+    reason: "空 catch 块有语法结构，AST 精确匹配"
+
+  search_todos:
+    preferred: rg
+    args: "-n -i"
+    tries: 1
+    hits: 1
+    pattern: "TODO|FIXME|HACK|XXX"
+    reason: "纯文本标记搜索，正则最快"
 
   fallback:
     preferred: task(explore)
+    tries: 2
+    hits: 2
     when: "rg 或 ast-grep 不可用"
-    reason: "Explore agent 可以替代系统级搜索工具"
+    reason: "Explore agent 可替代系统级搜索"
 
+  # === 构建/验证策略 ===
+
+  java_build:
+    preferred: mvn
+    args: "compile -q"
+    tries: 3
+    hits: 3
+    reason: "Maven 是 Java 标准构建工具"
+
+  java_test:
+    preferred: mvn
+    args: "test"
+    tries: 3
+    hits: 3
+    reason: "Maven Surefire 运行 JUnit"
+
+  python_test:
+    preferred: pytest
+    args: "-q --tb=short"
+    tries: 3
+    hits: 3
+    reason: "pytest 是 Python 标准测试框架"
+
+  python_test_skip_slow:
+    preferred: pytest
+    args: "-q --tb=short -k 'not (api or cnp or multi_agent or parallel)'"
+    tries: 1
+    hits: 1
+    reason: "当后端未启动时跳过依赖网络的集成测试"
+
+# === 工具发现 ===
+# 每次执行中发现的新工具或新用法记录在此
+# AI 在下一次执行时自动尝试这些发现
+
+discovery:
+  - tool: rg
+    learned: "Windows 下需要 winget install BurntSushi.ripgrep.MSVC 安装"
+    category: setup
+  - tool: pytest
+    learned: "跳过集成测试的过滤表达式: -k 'not (api or cnp or multi_agent)'"
+    category: testing
+  - tool: mvn
+    learned: "Maven test 自动下载 Surefire 和 JUnit Platform 依赖，首次运行较慢"
+    category: build
+
+# === 复合工具流 ===
+# 从经验中学到的多工具组合使用模式
+
+compound:
+  - name: "快速诊断 Python 项目"
+    steps:
+      - "rg 'Error|Exception' → 定位报错文件和行号"
+      - "read 该文件相关区域 → 理解上下文"
+      - "rg 属性名/函数名 → 搜索全局引用"
+      - "lsp_diagnostics → 确认修复后无新错误"
+    learned_from: "P01, P02 诊断"
+
+  - name: "Monorepo 全面检查"
+    steps:
+      - "scan 子项目 build 配置文件 (pom.xml/package.json/requirements.txt)"
+      - "每个子项目并行运行 build/test"
+      - "汇总跨项目错误列表"
+      - "优先修复 LAYER 0 跨项目模式"
+    learned_from: "P08"
+
+# === 诊断捷径 ===
 diagnosis:
   - error_type: "AttributeError.*has no attribute"
     shortcut: >
-      grep 属性名在项目中的出现位置 → 定位到 initialize/setup 方法 →
-      确认该属性是否在 __init__ 中设置默认值 → 检查所有调用方是否可能跳过 initialize
-    learned_from: [P01]
+      rg 属性名 → 定位 initialize/setup 方法 →
+      确认 __init__ 是否设默认值 → 检查所有调用方
 
   - error_type: "NoneType.*has no attribute"
     shortcut: >
-      读上一步的错误日志 → 定位管道步骤顺序 →
-      检查 context 传递链中每个 .get() 的返回值 → 标记缺失 None 保护的节点
-    learned_from: [P02]
+      读上一步错误日志 → 检查 context 传递链 → 标记缺失 None 保护的节点
 
   - error_type: "Connection refused|Max retries"
     shortcut: >
-      先 ping 目标服务 → 如果不可达 → 标记 ENV_FAIL 并跳过依赖此外部服务的测试 →
-      检查是否有 mock 兜底
-    learned_from: [P09, P10]
+      ping 目标服务 → 不可达则标记 ENV_FAIL → 跳过依赖外部服务的测试
 
   - error_type: "assert.*!="
     shortcut: >
-      定位 assert 中的两个值 → 确定哪个是预期哪个是实际 →
-      检查预期值来源（硬编码 vs config 模块）→ 若硬编码则匹配 P03
-    learned_from: [P03]
+      定位 assert 两个值 → 检查预期来源 → 硬编码则匹配 P03
 
   - error_type: "AttributeError.*initialize"
     shortcut: >
-      搜索所有包含 initialize/setup/configure 方法的类 →
-      逐一检查 __init__ 是否设置默认值 → 修复所有，而非仅报错的那一个
-    learned_from: [P01]
+      搜索所有含 initialize/setup 的类 → 逐查 __init__ → 预防性修复全部
 
+# === 修复后检查 ===
 repair:
   ctor_defaults:
     post_check:
       - "搜索所有调用该类实例化的代码，确认 initialize 是否被调用"
-      - "搜索同项目中其他包含 initialize/setup 方法的类，预防性检查"
-    pitfall: "不要只修报错的类——同项目中可能有相同的模式缺陷"
+      - "搜索同项目其他含 initialize 的类，预防性检查"
+    pitfall: "不要只修报错的类"
 
   null_guard_pipeline:
     post_check:
       - "检查管道中是否还有其他步骤存在同样的 None 传播风险"
-      - "检查 context.get() 的调用链是否完整"
-    pitfall: "添加默认值后，确认默认值的语义是否合理（{} vs [] vs 0 vs ''）"
+      - "确认默认值的语义是否合理"
+    pitfall: "默认值 {} vs [] vs 0 vs '' 语义不同"
 
   single_source_constants:
     post_check:
-      - "搜索项目中是否还有其他测试文件使用了旧常量值"
-      - "检查注释和文档中的常量引用是否也需更新"
-    pitfall: "改了测试常量但文档/注释还写旧值会导致后续混淆"
+      - "搜索项目中其他测试文件是否使用了旧常量值"
+      - "检查注释和文档中的常量引用"
+    pitfall: "改了代码常量但文档写旧值会导致混淆"
 
   log_empty_catch:
     post_check:
-      - "检查日志级别是否合适（WARNING 或更低，除非确实是错误）"
-      - "确认是否需要向上抛出而不是记录日志"
-    pitfall: "空 catch 如果是有意为之（如 best-effort 解析），说明原因即可，不需要改逻辑"
+      - "检查日志级别是否合适（≤WARNING）"
+      - "确认是否需要向上抛出而非仅记录"
+    pitfall: "有意为之的空 catch 加注释说明即可"
 
   mock_external_deps:
     post_check:
-      - "确认 mock 的行为与真实服务一致（返回值格式、异常类型）"
-      - "检查是否还有其他测试函数使用同一个真实外部依赖"
-    pitfall: "mock 返回值与真实 API 不一致会导致测试通过但生产失败"
+      - "确认 mock 返回值格式与真实服务一致"
+      - "检查是否还有其他测试用同一个真实依赖"
+    pitfall: "mock 与真实 API 不一致 → 测试通过但生产失败"
