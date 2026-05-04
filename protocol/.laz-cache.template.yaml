@@ -1,0 +1,30 @@
+# Laz 项目缓存模板
+#
+# 将此文件复制到项目根目录，命名为 .laz-cache.yaml
+# laz 执行时自动加载，加速诊断和跳过已知问题
+
+project:
+  type: null            # monorepo | single
+  subprojects: {}       # 见下方示例
+
+# 示例:
+#   subprojects:
+#     backend:
+#       lang: java
+#       build: "mvn compile -f backend/pom.xml"
+#       test: "mvn test -f backend/pom.xml"
+#       lint: null
+
+known_issues:
+  # 示例:
+  # - id: "slow-integration-tests"
+  #   desc: "集成测试需要后端运行"
+  #   status: deferred
+  # - id: "empty-catch-blocks"
+  #   desc: "3 处空 catch 块"
+  #   pattern: P12
+  #   status: deferred
+  []
+
+last_run: null
+last_passed: null

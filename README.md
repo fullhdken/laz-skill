@@ -38,8 +38,10 @@ laz/
 ├── protocol/
 │   ├── patterns.yaml         # 缺陷模式库 (压缩格式, 正则签名)
 │   ├── opcodes.yaml          # 原子修复操作码
+│   ├── meta.yaml             # ★ 元学习: 工具策略、诊断捷径、修复后检查
 │   ├── stats.yaml            # 本地统计数据 (不提交)
-│   └── stats.yaml.example    # 统计数据模板
+│   ├── stats.yaml.example    # 统计数据模板
+│   └── .laz-cache.template.yaml  # 项目缓存模板
 ├── install.sh                # macOS/Linux 安装脚本
 ├── install.ps1               # Windows 安装脚本
 └── README.md
