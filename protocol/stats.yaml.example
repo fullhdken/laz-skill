@@ -19,5 +19,8 @@ patterns:
   P08: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
   P09: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
   P10: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P11: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P12: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
+  P13: {trig: 0, ok: 0, fail: 0, last: null, avg_r: 0}
 
 sessions: []

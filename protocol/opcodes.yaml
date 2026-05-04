@@ -94,3 +94,29 @@ opcodes:
         - check if the error is ConnectionError / Timeout → mark ENV_FAIL (skip)
         - otherwise → mark CODE_FAIL (needs fix)
       - re-run only CODE_FAIL tests after fixes
+
+  # === 新增 V3.1 ===
+
+  register_test_marker:
+    desc: "在 pytest 配置中注册未识别的自定义标记"
+    action:
+      - identify the unregistered marker name (e.g. asyncio, integration, slow)
+      - check if pytest.ini exists
+      - if yes: add marker to [markers] section
+      - if no: use pyproject.toml [tool.pytest.ini_options.markers]
+      - verify: re-run pytest, warning should disappear
+
+  log_empty_catch:
+    desc: "为空 catch 块添加日志记录，防止异常被静默吞掉"
+    action:
+      - locate the empty catch block
+      - add a log statement at minimum: logger.warning("suppressed", exc_info=True)
+      - if the exception is truly intentional (e.g. NumberFormatException in best-effort parse): add comment explaining why it's safe
+      - never leave catch block completely empty
+
+  qualify_bare_except:
+    desc: "将裸 except: 替换为具体的异常类型"
+    action:
+      - identify what exceptions the code actually expects (from context)
+      - replace `except:` with `except (ValueError, KeyError, ...):` or at minimum `except Exception:`
+      - if truly a catch-all, use `except Exception as e:` with logging

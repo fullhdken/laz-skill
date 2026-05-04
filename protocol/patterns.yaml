@@ -104,3 +104,33 @@ patterns:
     r: ["P09"]
     x:
       - "FAILED tests/integration/test_api.py::test_health_check"
+
+  P11:
+    s: "PytestUnknownMarkWarning|Unknown pytest\\.mark"
+    d: test_marker_unregistered
+    f: register_test_marker
+    l: 1
+    r: []
+    x:
+      - "PytestUnknownMarkWarning: Unknown pytest.mark.asyncio"
+      - "Unknown pytest.mark.integration - is this a typo?"
+
+  P12:
+    s: "catch\\s*\\(.*\\)\\s*\\{\\s*\\}"
+    d: empty_catch_block
+    f: log_empty_catch
+    l: 0
+    r: []
+    x:
+      - "catch (NumberFormatException ignored) {}"
+      - "catch (Exception e) {}  // silently swallowed"
+
+  P13:
+    s: "except\\s*:\\s*$|except\\s*:\\s*#"
+    d: bare_except
+    f: qualify_bare_except
+    l: 0
+    r: ["P12"]
+    x:
+      - "except:"
+      - "except:  # TODO"
