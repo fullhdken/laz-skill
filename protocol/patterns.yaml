@@ -11,14 +11,21 @@
 
 patterns:
   P01:
-    s: "has no attribute '\\w+'"
+    s: "has no attribute '\\w+'"               # 粗筛: 属性缺失
     d: lazy_init
     f: ctor_defaults
     l: 0
     r: []
+    narrow:                                     # ★ 精筛: 必须同时满足以下之一
+      - "该属性在 initialize/setup/configure 方法中被赋值"
+      - "该类有生命周期方法但 __init__ 不完整"
+      - "错误发生在 .execute()/.select_action()/.run() 等方法中"
+    exclude:                                     # ★ 排除: 以下场景不匹配此模式
+      - "module.*has no attribute"              # import 问题
+      - "dict.*has no attribute|list.*has no"   # 类型错误
+      - "NoneType.*has no"                     # 走 P02
     x:
       - "AttributeError: 'RuleBasedStrategy' object has no attribute 'fatigue_threshold'"
-      - "AttributeError: 'Config' object has no attribute 'db_url'"
 
   P02:
     s: "NoneType.*has no attribute|'NoneType' object"

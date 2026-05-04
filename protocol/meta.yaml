@@ -132,8 +132,10 @@ compound:
 diagnosis:
   - error_type: "AttributeError.*has no attribute"
     shortcut: >
-      rg 属性名 → 定位 initialize/setup 方法 →
-      确认 __init__ 是否设默认值 → 检查所有调用方
+      先排除: module/dict/list/NoneType 引起的 → 走其他模式 →
+      确认: 属性在 initialize/setup 中被赋值但 __init__ 不完整 →
+      定位: 搜索同项目所有含 initialize 的类 → 预防性修复
+    caution: "不要盲目修——先确认是延迟初始化问题，而非 import 或类型错误"
 
   - error_type: "NoneType.*has no attribute"
     shortcut: >

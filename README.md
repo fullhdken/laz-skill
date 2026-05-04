@@ -1,6 +1,10 @@
-# Laz — 操作码驱动的代码质量修复技能
+# Laz — 带安全护栏的代码质量修复技能
 
-OpenCode 技能。说 `laz` 自动运行 fix→verify 循环，直到 build/lint/test 全部通过。
+OpenCode 技能。说 `laz` 自动运行 fix→verify 循环。V3.5 新增安全护栏——破坏性操作必须确认、模式匹配防误判、进化防污染。
+
+## 核心安全原则
+
+> **不伤害 (Do No Harm)**: 宁可少修，不可修错。修改 >3 文件、修改配置、执行 docker/git push 等破坏性操作，一律先确认。
 
 ## 安装
 

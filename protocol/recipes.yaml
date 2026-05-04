@@ -19,10 +19,13 @@ recipes:
   R01:
     trigger: "deploy|部署|上线|发布|ship it"
     context: "Dockerfile 或 docker-compose.yml 存在"
+    confirm: true                               # ★ 必须先确认再执行
     steps:
       - {tool: bash, cmd: "mvn test -q", expect: "BUILD SUCCESS", on_fail: pattern}
       - {tool: bash, cmd: "pytest -q --tb=short", expect: "passed", on_fail: pattern}
+      - {tool: bash, cmd: "提示用户: '测试全部通过。是否继续构建和部署？(y/n)'", on_fail: abort}
       - {tool: bash, cmd: "docker-compose build", expect: "Successfully built", on_fail: abort}
+      - {tool: bash, cmd: "提示用户: '镜像构建成功。是否启动容器？(y/n)'", on_fail: abort}
       - {tool: bash, cmd: "docker-compose up -d", expect: "Started", on_fail: abort}
       - {tool: bash, cmd: "curl -sf localhost:8080/health || curl -sf localhost:8090/health", expect: "200", on_fail: abort}
     tries: 0
