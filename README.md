@@ -38,7 +38,7 @@ laz/
 ├── protocol/
 │   ├── patterns.yaml         # 缺陷模式库 (压缩格式, 正则签名)
 │   ├── opcodes.yaml          # 原子修复操作码
-│   ├── meta.yaml             # ★ 元学习: 工具策略、诊断捷径、修复后检查
+│   ├── recipes.yaml          # ★ 工作流配方（意图匹配→多步执行）
 │   ├── stats.yaml            # 本地统计数据 (不提交)
 │   ├── stats.yaml.example    # 统计数据模板
 │   └── .laz-cache.template.yaml  # 项目缓存模板
@@ -49,7 +49,10 @@ laz/
 
 ## 核心原理
 
-收到错误 → `re.search(patterns[].s, err.msg)` 正则匹配 → 查 `opcodes[p.f]` 原子修复 → 执行 → 验证。模式库每次执行自动进化。
+- **意图匹配**: 用户意图匹配 `recipes.yaml` 中的工作流 → 多步执行 + 每步验证
+- **缺陷匹配**: 错误信息正则匹配 `patterns.yaml` → 查 `opcodes.yaml` 原子修复
+- **元学习**: `meta.yaml` 追踪工具效果 + 诊断捷径 + 修复后检查
+- **自我进化**: 每次执行后自动更新 stats/tries/hits，生成新模式和配方
 
 ## 更新
 

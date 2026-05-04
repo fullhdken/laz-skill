@@ -1,0 +1,64 @@
+# Laz 协议 v3.4 — 配方层 (Recipes)
+#
+# Recipes = 可复用的多步工作流。
+# 用户意图匹配 → 按步骤执行 → 每步验证 → 失败回退到 patterns 修复。
+# 每次成功执行后 tries/hits 累计，数据驱动策略优化。
+#
+# 字段:
+#   trigger:   用户意图关键词（正则）
+#   context:   前置条件（可选，检测项目特征）
+#   steps:     多步操作 [{tool, cmd, expect, on_fail}]
+#     tool:    使用的工具 (bash, write, read, edit, task(explore), etc.)
+#     cmd:     具体命令或操作描述
+#     expect:  预期结果（用于自动验证）
+#     on_fail: 失败时做什么 ("skip"=跳过继续 | "abort"=停止 | "pattern"=回退到 patterns 修复)
+#   tries:     总尝试次数
+#   hits:      成功次数
+
+recipes:
+  R01:
+    trigger: "deploy|部署|上线|发布|ship it"
+    context: "Dockerfile 或 docker-compose.yml 存在"
+    steps:
+      - {tool: bash, cmd: "mvn test -q", expect: "BUILD SUCCESS", on_fail: pattern}
+      - {tool: bash, cmd: "pytest -q --tb=short", expect: "passed", on_fail: pattern}
+      - {tool: bash, cmd: "docker-compose build", expect: "Successfully built", on_fail: abort}
+      - {tool: bash, cmd: "docker-compose up -d", expect: "Started", on_fail: abort}
+      - {tool: bash, cmd: "curl -sf localhost:8080/health || curl -sf localhost:8090/health", expect: "200", on_fail: abort}
+    tries: 0
+    hits: 0
+
+  R02:
+    trigger: "检查|check|verify|验证|测试"
+    context: "any"
+    steps:
+      - {tool: bash, cmd: "scan build configs (pom.xml/package.json/requirements.txt)", expect: "found", on_fail: skip}
+      - {tool: bash, cmd: "run build command per detected project type", expect: "SUCCESS", on_fail: pattern}
+      - {tool: bash, cmd: "run test command per detected project type", expect: "passed", on_fail: pattern}
+      - {tool: bash, cmd: "load .laz-cache.yaml if exists", expect: "loaded", on_fail: skip}
+      - {tool: bash, cmd: "output summary: passed/failed/skipped counts", expect: "reported", on_fail: skip}
+    tries: 3
+    hits: 3
+
+  R03:
+    trigger: "init|初始化|setup|first run"
+    context: "no .laz-cache.yaml exists"
+    steps:
+      - {tool: bash, cmd: "scan all build config files (递归搜索 pom.xml/package.json/Cargo.toml/requirements.txt)", expect: "found", on_fail: abort}
+      - {tool: write, file: ".laz-cache.yaml", expect: "created", on_fail: abort}
+      - {tool: bash, cmd: "run baseline build+test to populate known_issues", expect: "done", on_fail: skip}
+    tries: 0
+    hits: 0
+
+  R04:
+    trigger: "laz|修到通过|修复|fix"
+    context: "any (laz 默认模式)"
+    steps:
+      - {tool: bash, cmd: "Phase -1: install deps if missing", expect: "ready", on_fail: abort}
+      - {tool: bash, cmd: "Phase 0: baseline build+test+lint", expect: "done", on_fail: skip}
+      - {tool: bash, cmd: "Phase 1-N: for each error, match pattern → execute opcode → verify", expect: "fixed", on_fail: pattern}
+      - {tool: bash, cmd: "Phase N+1: blind-spot scan (cleanliness, redundancy, const drift)", expect: "done", on_fail: skip}
+      - {tool: write, file: "protocol/stats.yaml", expect: "updated", on_fail: skip}
+      - {tool: bash, cmd: "self-evolution: update meta.yaml tooling tries/hits, generate novel patterns", expect: "done", on_fail: skip}
+    tries: 4
+    hits: 4

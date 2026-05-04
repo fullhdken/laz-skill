@@ -2,11 +2,12 @@
 name: laz
 description: >-
   Use this skill when the user says "laz" or "修到通过" — iteratively fix code until it passes
-  all quality gates.   V3.3: tooling effect-tracking — every tool usage is scored (tries/hits), 
-  data-driven strategy selection. Tool discovery and compound workflows learned across sessions.
+  all quality gates.   V3.4: recipes layer — user intent matching triggers multi-step workflows. 
+  laz is no longer just a fixer; it can deploy, init, and orchestrate any
+  computer operation through learnable, reusable compound recipes.
 ---
 
-# Laz V3.3: 操作码驱动 + 元学习 + 工具效果追踪
+# Laz V3.4: 操作码驱动 + 元学习 + Recipes 工作流
 
 ## 协议文件
 
@@ -14,6 +15,7 @@ description: >-
 |------|-----|------|
 | `protocol/patterns.yaml` | 记忆 | 缺陷模式（sig→defect→opcode） |
 | `protocol/opcodes.yaml` | 技能 | 原子修复操作库 |
+| `protocol/recipes.yaml` | ★编排 | 多步工作流配方（意图匹配→逐步执行→验证） |
 | `protocol/stats.yaml` | 数据 | 触发统计（本地，不提交） |
 | `protocol/meta.yaml` | ★元学习 | 工具策略(含效果追踪) + 诊断捷径 + 修复后检查 |
 
@@ -35,6 +37,21 @@ description: >-
 ---
 
 ## 流程
+
+### 入口：意图匹配 (V3.4)
+
+```
+用户输入 → for r in recipes.yaml (按 tries/hits 降序):
+             if re.search(r.trigger, user_input) → matched = r
+           → if matched:
+               按 r.steps 逐步执行
+               每步用 expect 字段验证
+               失败时按 on_fail 决策 (skip/abort/pattern)
+               成功后 r.tries++, r.hits++
+               更新 meta.yaml.tooling
+             else:
+               → 进入默认 laz 流程 (R04)
+```
 
 ### Phase -1: 环境
 
@@ -98,6 +115,7 @@ LAYER 顺序: 0(契约) → 1(语法) → 2(类型) → 3(测试)
   4. 若有 NOVEL 错误 → 生成候选 pattern → 追加到 patterns.yaml
   5. 若发现新诊断捷径或工具组合 → 追加到 meta.yaml
   6. 若发现新可用工具 → 追加到 meta.yaml.discovery
+  7. 若执行了未注册的新工作流且成功 → 生成候选 recipe → 追加到 recipes.yaml
 ```
 
 ---
