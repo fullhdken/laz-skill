@@ -1,2 +1,13 @@
 # 个人运行数据，不提交到公开仓库
 protocol/stats.yaml
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
