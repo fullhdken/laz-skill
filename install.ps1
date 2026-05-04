@@ -1,7 +1,7 @@
 # Laz Skill Installer (Windows PowerShell)
 $ErrorActionPreference = "Stop"
 
-$Repo = "https://github.com/mnyy-ai/laz-skill.git"
+$Repo = "git@github.com:fullhdken/laz-skill.git"
 $Target = "$env:USERPROFILE\.opencode\skills\laz"
 
 if (Test-Path "$Target\.git") {

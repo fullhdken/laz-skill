@@ -6,16 +6,16 @@ OpenCode 技能。说 `laz` 自动运行 fix→verify 循环，直到 build/lint
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/mnyy-ai/laz-skill/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/fullhdken/laz-skill/main/install.sh | bash
 
 # Windows (PowerShell)
-iwr -Uri https://raw.githubusercontent.com/mnyy-ai/laz-skill/main/install.ps1 | iex
+iwr -Uri https://raw.githubusercontent.com/fullhdken/laz-skill/main/install.ps1 | iex
 ```
 
 或手动：
 
 ```bash
-git clone https://github.com/mnyy-ai/laz-skill.git ~/.opencode/skills/laz
+git clone git@github.com:fullhdken/laz-skill.git ~/.opencode/skills/laz
 cp ~/.opencode/skills/laz/protocol/stats.yaml.example ~/.opencode/skills/laz/protocol/stats.yaml
 ```
 
